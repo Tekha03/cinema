@@ -29,7 +29,11 @@ func New(pool *pgxpool.Pool) http.Handler {
 		pool: pool,
 	}
 
+	m := newMetrics()
+
 	mux := http.NewServeMux()
+
+	mux.Handle("GET /metrics", m.handler())
 
 	mux.HandleFunc("GET /healthz", api.health)
 	mux.HandleFunc("GET /readyz", api.ready)
@@ -43,7 +47,7 @@ func New(pool *pgxpool.Pool) http.Handler {
 
 	mux.Handle("GET /", http.FileServer(http.FS(web.Files)))
 
-	return accessLog(mux)
+	return accessLog(m.instrument(mux))
 }
 
 func (a *API) health(w http.ResponseWriter, r *http.Request) {
